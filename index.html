@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>B站宝藏视频抽卡机</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: block;
+            padding: 20px;
+            text-align: center;
+        }
+        .header {
+            margin-bottom: 30px;
+            padding-top: 10px;
+        }
+        .header h1 {
+            font-size: 24px;
+            color: #00aeec;
+            text-shadow: 0 0 10px rgba(0, 174, 236, 0.5);
+            margin-bottom: 8px;
+        }
+        .header p {
+            font-size: 13px;
+            color: #94a3b8;
+        }
+        .tabs {
+            display: table;
+            width: 100%;
+            margin: 0 auto 30px auto;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 25px;
+            padding: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .tab-item {
+            display: table-cell;
+            padding: 10px 0;
+            font-size: 14px;
+            font-weight: bold;
+            color: #94a3b8;
+            cursor: pointer;
+            border-radius: 21px;
+            transition: all 0.3s;
+        }
+        .tab-item.active {
+            background: #00aeec;
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(0, 174, 236, 0.3);
+        }
+        .card-container {
+            width: 240px;
+            height: 360px;
+            margin: 0 auto 35px auto;
+            perspective: 1000px;
+            position: relative;
+        }
+        .card {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            transform-style: preserve-3d;
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            display: block;
+        }
+        .card-front {
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            padding: 20px;
+        }
+        .card-front-inner {
+            border: 1px dashed rgba(0, 174, 236, 0.3);
+            height: 100%;
+            border-radius: 10px;
+            position: relative;
+        }
+        .card-front-logo {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70px;
+            height: 70px;
+            background: rgba(0, 174, 236, 0.1);
+            border-radius: 50%;
+            line-height: 70px;
+            font-size: 28px;
+            color: #00aeec;
+            box-shadow: 0 0 20px rgba(0,174,236,0.2);
+        }
+        .card-front-hint {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            font-size: 12px;
+            color: #64748b;
+            text-align: center;
+        }
+        .card-back {
+            background: #1e1b4b;
+            transform: rotateY(180deg);
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+        .card.ssr .card-back {
+            background: linear-gradient(145deg, #311042, #180325);
+            border-color: #d946ef;
+            box-shadow: 0 0 25px rgba(217, 70, 239, 0.4);
+        }
+        .card.sr .card-back {
+            background: linear-gradient(145deg, #1e3a8a, #0f172a);
+            border-color: #3b82f6;
+            box-shadow: 0 0 25px rgba(59, 130, 246, 0.4);
+        }
+        .card-back-inner {
+            height: 100%;
+            position: relative;
+            text-align: left;
+        }
+        .rarity-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+        .ssr .rarity-tag { background: #d946ef; color: white; }
+        .sr .rarity-tag { background: #3b82f6; color: white; }
+        .video-title {
+            font-size: 16px;
+            font-weight: bold;
+            line-height: 1.4;
+            color: #f8fafc;
+            margin-bottom: 8px;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .video-up {
+            font-size: 13px;
+            color: #94a3b8;
+            margin-bottom: 15px;
+        }
+        .video-desc {
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 4;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .go-btn {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            background: #00aeec;
+            color: white;
+            border: none;
+            padding: 12px 0;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 14px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,174,236,0.3);
+            text-decoration: none;
+            display: block;
+        }
+        .ssr .go-btn {
+            background: linear-gradient(90deg, #d946ef, #a855f7);
+            box-shadow: 0 4px 12px rgba(217,70,239,0.4);
+        }
+        .draw-btn {
+            background: #00aeec;
+            color: white;
+            border: none;
+            padding: 14px 45px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 30px;
+            box-shadow: 0 5px 15px rgba(0, 174, 236, 0.4);
+            transition: all 0.2s;
+        }
+        .draw-btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 8px rgba(0, 174, 236, 0.4);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>B站干货抽卡机</h1>
+        <p>拒绝无聊，一键直达宝藏视频</p>
+    </div>
+
+    <div class="tabs">
+        <div class="tab-item active" onclick="switchPool('all', this)">全部</div>
+        <div class="tab-item" onclick="switchPool('human', this)">人文</div>
+        <div class="tab-item" onclick="switchPool('geo', this)">地理</div>
+        <div class="tab-item" onclick="switchPool('music', this)">音乐</div>
+    </div>
+
+    <div class="card-container">
+        <div class="card" id="cardElement">
+            <div class="card-face card-front">
+                <div class="card-front-inner">
+                    <div class="card-front-logo">?</div>
+                    <div class="card-front-hint">点击下方按钮抽取</div>
+                </div>
+            </div>
+            <div class="card-face card-back">
+                <div class="card-back-inner">
+                    <span class="rarity-tag" id="cardRarity">SSR</span>
+                    <div class="video-title" id="cardTitle">视频标题加载中...</div>
+                    <div class="video-up" id="cardUp">UP主: ---</div>
+                    <div class="video-desc" id="cardDesc">这里是视频的一句话简介，让你在打开前有个心理预期。</div>
+                    <a href="#" class="go-btn" id="cardLink">立即传送 B站</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button class="draw-btn" onclick="drawCard()">🔮 开启盲盒</button>
+
+    <script>
+        // 1. 本地硬编码的数据池 (数据完全写死在本地，可以自由扩充)
+        const videoPool = {
+            human: [
+                { bvid: "BV1wx41147v7", title: "【木鱼水心】《大明王朝1566》全集神级解说", up: "木鱼水心", desc: "国产电视剧巅峰之作的历史深度剖析，常看常新。", rarity: "SSR" },
+                { bvid: "BV1js411W7X8", title: "中国五千年疆域变化，每一秒都是历史的沧海桑田", up: "历史课代表", desc: "震撼人心的中国疆域变迁史，感受历史的脉搏。", rarity: "SR" }
+            ],
+            geo: [
+                { bvid: "BV14t411977D", title: "【纪录片】航拍中国 第一季（全6集）", up: "央视纪录", desc: "每一帧都是壁纸！用鸟儿的视角重新审视这片我们热爱的土地。", rarity: "SSR" },
+                { bvid: "BV1Ex411w7Lz", title: "走进切尔诺贝利：人类禁区30年后的真实生态", up: "郭杰瑞", desc: "实地探访无人区，揭秘核事故遗址下的诡异与宁静。", rarity: "SR" }
+            ],
+            music: [
+                { bvid: "BV1vW411M7S6", title: "周杰伦【地表最强】演唱会高清现场合集", up: "杰迷大本营", desc: "爷青回！把耳机音量放大，这才是我们无可替代的青春。", rarity: "SSR" },
+                { bvid: "BV1px411h7k1", title: "用中国传统乐器硬核翻奏《加勒比海盗》主题曲", up: "自学成才的民乐手", desc: "唢呐一出，谁与争锋！听完浑身起鸡皮疙瘩的视听盛宴。", rarity: "SR" }
+            ]
+        };
+
+        let currentTab = 'all';
+
+        // 2. 切换卡池
+        function switchPool(poolType, element) {
+            currentTab = poolType;
+            document.querySelectorAll('.tab-item').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+            // 切换时把卡牌重置回正面
+            document.getElementById('cardElement').classList.remove('flipped');
+        }
+
+        // 3. 抽卡核心逻辑
+        function drawCard() {
+            const card = document.getElementById('cardElement');
+            // 先复位
+            card.classList.remove('flipped');
+            
+            // 筛选当前卡池的数据
+            let activePool = [];
+            if (currentTab === 'all') {
+                activePool = [...videoPool.human, ...videoPool.geo, ...videoPool.music];
+            } else {
+                activePool = videoPool[currentTab];
+            }
+
+            // 纯靠运气随机抽取
+            const randomIndex = Math.floor(Math.random() * activePool.length);
+            const luckyVideo = activePool[randomIndex];
+
+            // 延迟一点填充内容，配合翻转动画更自然
+            setTimeout(() => {
+                // 填充数据
+                document.getElementById('cardTitle').innerText = luckyVideo.title;
+                document.getElementById('cardUp').innerText = "UP主: " + luckyVideo.up;
+                document.getElementById('cardDesc').innerText = luckyVideo.desc;
+                document.getElementById('cardRarity').innerText = luckyVideo.rarity;
+                
+                // 设置B站Scheme，尝试直接唤起App，降级使用M端网页
+                const bvid = luckyVideo.bvid;
+                const linkElement = document.getElementById('cardLink');
+                linkElement.href = `bilibili://video/${bvid}`;
+                linkElement.setAttribute('onclick', `setTimeout(function(){ window.location.href = "https://m.bilibili.com/video/${bvid}"; }, 500);`);
+
+                // 移除上一次的等级样式，加入新样式
+                card.className = "card"; 
+                card.classList.add(luckyVideo.rarity.toLowerCase());
+                // 触发翻转
+                card.classList.add('flipped');
+            }, 150);
+        }
+    </script>
+</body>
+</html>
